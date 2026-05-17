@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover, shrink-to-fit=no">
+    <title>Sacred Grounds · Holy Lock · Mobile Defense</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #0a0f0a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, monospace;
+            padding: 16px;
+            touch-action: pan-x pan-y;
+        }
+
+        .game-container {
+            width: 1200px;
+            max-width: 100%;
+            height: 840px;
+            max-height: 90vh;
+            background: #1f3b1a;
+            border-radius: 32px;
+            border: 6px solid #b87c4f;
+            box-shadow: 0 30px 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @media (max-width: 1250px) {
+            .game-container {
+                width: 95vw;
+                height: calc(95vw * 0.7);
+                max-height: 90vh;
+            }
+        }
+
+        .header {
+            background: linear-gradient(145deg, #4f3222, #2e1e12);
+            color: #ffefcf;
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #e7b45a;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-area img {
+            height: 48px;
+            filter: drop-shadow(0 2px 4px black);
+        }
+
+        .score-area {
+            display: flex;
+            gap: 16px;
+            font-weight: bold;
+            background: #281d12aa;
+            backdrop-filter: blur(4px);
+            padding: 4px 14px;
+            border-radius: 60px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .score-box, .high-score {
+            background: #1f2618;
+            padding: 4px 16px;
+            border-radius: 40px;
+            border: 1px solid #e7bc71;
+            font-family: monospace;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        .stage-selector {
+            background: #e7bc71;
+            color: #2a1c0e;
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            font-size: 0.9rem;
+            box-shadow: 0 3px 0 #7a521f;
+            transition: 0.05s linear;
+        }
+
+        .stage-selector:active {
+            transform: translateY(2px);
+        }
+
+        .music-toggle {
+            background: #2e2a24;
+            border: none;
+            font-size: 1.5rem;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #5a3e2a;
+            transition: 0.05s linear;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .music-toggle:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #5a3e2a;
+        }
+
+        .mobile-hint {
+            background: #dbbc7cbb;
+            backdrop-filter: blur(8px);
+            padding: 6px 16px;
+            border-radius: 60px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #221d12;
+            letter-spacing: 1px;
+        }
+
+        .game-area {
+            position: relative;
+            flex: 1;
+            background: #2c4924;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            cursor: crosshair;
+            scrollbar-width: thin;
+            touch-action: pan-y;
+        }
+
+        .game-area::-webkit-scrollbar {
+            width: 6px;
+            background: #2b4422;
+        }
+        .game-area::-webkit-scrollbar-thumb {
+            background: #b87c4f;
+            border-radius: 10px;
+        }
+
+        .game-scroll-content {
+            position: relative;
+            min-height: 100%;
+            width: 100%;
+        }
+
+        .game-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Map-1.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .lane-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .lane-line {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: repeating-linear-gradient(90deg, rgba(220, 200, 100, 0.7), rgba(220, 200, 100, 0.7) 12px, rgba(80, 60, 30, 0.5) 12px, rgba(80, 60, 30, 0.5) 24px);
+            transform: translateY(-50%);
+            z-index: 2;
+        }
+
+        .church {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 88%;
+            z-index: 6;
+            pointer-events: none;
+            filter: drop-shadow(8px 0 12px rgba(0,0,0,0.5));
+        }
+
+        .church img {
+            height: 100%;
+            width: auto;
+            display: block;
+        }
+
+        .defender {
+            position: absolute;
+            width: 110px;
+            left: 42px;
+            transform: translateY(-50%);
+            z-index: 22;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+            transition: top 0.1s ease;
+        }
+
+        .defender img {
+            width: 100%;
+            display: block;
+            animation: gentleFloat 1.6s infinite ease-in-out;
+        }
+
+        @keyframes gentleFloat {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .zombie {
+            position: absolute;
+            width: 85px;
+            transform: translateY(-50%);
+            z-index: 15;
+            filter: drop-shadow(0 6px 5px rgba(0,0,0,0.6));
+            transition: left 0.02s linear;
+        }
+
+        .zombie img {
+            width: 100%;
+            display: block;
+        }
+
+        .projectile {
+            position: absolute;
+            width: 52px;
+            transform: translateY(-50%);
+            z-index: 28;
+            filter: drop-shadow(0 0 8px gold);
+            transition: none;
+        }
+
+        .projectile img {
+            width: 100%;
+            display: block;
+            animation: bibleSpin 0.25s infinite linear;
+        }
+
+        @keyframes bibleSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .lock-effect {
+            position: absolute;
+            width: 98px;
+            height: 98px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,215,0,0.6), transparent);
+            pointer-events: none;
+            z-index: 40;
+            transform: translate(-50%, -50%);
+            animation: lockPulse 0.3s ease-out forwards;
+        }
+
+        @keyframes lockPulse {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6);}
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6);}
+        }
+
+        .overlay, .start-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            color: #ffefcf;
+            font-size: 2rem;
+            font-weight: bold;
+            gap: 24px;
+            text-align: center;
+        }
+
+        .overlay.hidden, .start-screen.hidden {
+            display: none;
+        }
+
+        .start-logo {
+            max-width: 40%;
+            filter: drop-shadow(0 0 20px #f9b81b);
+            animation: beatPulse 1.2s infinite;
+        }
+
+        @keyframes beatPulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.05); filter: drop-shadow(0 0 25px orange); }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        .start-button {
+            background: #dbb15d;
+            border: none;
+            font-size: 1.5rem;
+            padding: 14px 34px;
+            border-radius: 80px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #7c5e3a;
+            transition: 0.05s linear;
+            color: #241a0c;
+        }
+
+        .start-button:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #7c5e3a;
+        }
+
+        .donation-card {
+            position: absolute;
+            top: 18%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0a2819e6;
+            backdrop-filter: blur(16px);
+            border-radius: 56px;
+            padding: 18px 24px;
+            z-index: 280;
+            border: 2px solid #ffcf4a;
+            text-align: center;
+            width: 340px;
+            max-width: 85vw;
+            color: #ffffdd;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.5);
+        }
+
+        .donation-card.hidden {
+            display: none;
+        }
+
+        .donate-btn, .close-donate {
+            background: #f5b642;
+            border: none;
+            padding: 8px 18px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 4px;
+        }
+
+        .close-donate {
+            background: #6d4c2c;
+            color: #ffecb3;
+        }
+
+        .danger-zone {
+            position: absolute;
+            left: 30px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: radial-gradient(ellipse at center, #ff3333, #7a1f1f);
+            box-shadow: 0 0 8px red;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .tap-hint {
+            background: #e7bc71cc;
+            border-radius: 40px;
+            padding: 5px 14px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <div class="logo-area">
+            <img src="https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Logo-Favicon.png" alt="Sacred Symbol">
+            <span style="font-size: 0.9rem;">✝️ HOLY LOCK</span>
+        </div>
+        <div class="score-area">
+            <div class="score-box">📖 <span id="scoreValue">0</span></div>
+            <select id="stageSelect" class="stage-selector">
+                <option value="1">Stage 1</option><option value="2">Stage 2</option><option value="3">Stage 3</option>
+                <option value="4">Stage 4</option><option value="5">Stage 5</option><option value="6">Stage 6</option>
+                <option value="7">Stage 7</option><option value="8">Stage 8</option><option value="9">Stage 9</option>
+                <option value="10">Stage 10</option>
+            </select>
+            <div class="high-score">🏆 <span id="highScoreVal">0</span></div>
+            <button id="musicToggleBtn" class="music-toggle">🔊</button>
+            <div class="tap-hint">👆 TAP → LOCK ON</div>
+        </div>
+    </div>
+
+    <div class="game-area" id="gameArea">
+        <div class="game-scroll-content" id="gameScrollContent">
+            <div class="game-bg"></div>
+            <div class="lane-overlay" id="laneOverlay"></div>
+            <div class="danger-zone"></div>
+            <div class="church">
+                <img src="https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Church-1.png" alt="Sanctuary">
+            </div>
+            <div class="defender" id="defender">
+                <img src="https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Pastor.gif" alt="Pastor">
+            </div>
+        </div>
+
+        <div id="startScreen" class="start-screen">
+            <img class="start-logo" src="https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Logo-Favicon.png" alt="Logo">
+            <button class="start-button" id="startGameBtn">⚔️ TAP ANYWHERE TO LOCK ⚔️</button>
+            <div style="font-size:1rem; max-width:80%; background:#00000077; padding:8px; border-radius:60px;">🔥 Tap on battlefield → Bible seeks the nearest lost soul 🔥</div>
+        </div>
+
+        <div id="donationBox" class="donation-card hidden">
+            <p>📢 HELP THE HOMELESS ON OUR HOMELESS LAND FORM</p>
+            <button id="donateNowBtn" class="donate-btn">✝️ SUPPORT MISSION ✝️</button>
+            <button id="closeDonateBtn" class="close-donate">Close</button>
+        </div>
+
+        <div id="messageOverlay" class="overlay hidden">
+            <span id="messageText"></span>
+            <div id="nextHint" style="font-size:1.2rem; background:#2d2013; padding:8px 24px; border-radius:40px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- GLOBALS ----------
+        const LANES = 7;
+        const ZOMBIE_WIDTH_PX = 85;
+        const ZOMBIE_SPEED = 1.55;
+        const ZOMBIE_DEATH_X = 38;      
+        const ZOMBIE_MAX_HP = 5;
+        const STAGE_COUNTS = [10,12,14,16,18,20,22,24,26,30];
+        const SPAWN_DELAY_MS = 1450;
+        const ZOMBIE_IMG = 'https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Home-Gif-1.gif';
+        const LOCK_COOLDOWN_MS = 380;    // fair cooldown for mobile tap
+        const HOMING_SPEED = 7.2;
+        
+        // Music tracks
+        const MUSIC_TRACKS = [
+            'https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/song-1.mp3',
+            'https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/song-2.mp3',
+            'https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/song-3.mp3'
+        ];
+        
+        let musicActive = false, musicMuted = false, currentTrackIndex = 0, audioElement = null, trackCheckInterval = null;
+        
+        function advanceToNextTrack() {
+            if (!musicActive || musicMuted) return;
+            currentTrackIndex = (currentTrackIndex + 1) % MUSIC_TRACKS.length;
+            const nextSrc = MUSIC_TRACKS[currentTrackIndex];
+            if (audioElement) { audioElement.pause(); audioElement.src = ''; }
+            audioElement = new Audio(nextSrc);
+            audioElement.volume = 0.55;
+            audioElement.play().catch(e=>console.log);
+            audioElement.onended = () => advanceToNextTrack();
+            if (trackCheckInterval) clearInterval(trackCheckInterval);
+            trackCheckInterval = setInterval(() => {
+                if (!musicActive || musicMuted) return;
+                if (audioElement && audioElement.ended) advanceToNextTrack();
+            }, 500);
+        }
+        
+        function startMusic() {
+            if (musicActive) return;
+            musicActive = true;
+            currentTrackIndex = 0;
+            const src = MUSIC_TRACKS[0];
+            if (audioElement) { audioElement.pause(); audioElement.src = ''; }
+            audioElement = new Audio(src);
+            audioElement.volume = 0.55;
+            audioElement.onended = () => advanceToNextTrack();
+            if (!musicMuted) audioElement.play().catch(e=>console.log);
+            if (trackCheckInterval) clearInterval(trackCheckInterval);
+            trackCheckInterval = setInterval(() => {
+                if (!musicActive || musicMuted) return;
+                if (audioElement && audioElement.ended) advanceToNextTrack();
+            }, 500);
+        }
+        
+        function toggleMute() {
+            musicMuted = !musicMuted;
+            const btn = document.getElementById('musicToggleBtn');
+            if (btn) btn.innerText = musicMuted ? '🔇' : '🔊';
+            if (!musicActive) return;
+            if (musicMuted) { if (audioElement) audioElement.pause(); }
+            else { if (audioElement && audioElement.paused) audioElement.play().catch(e=>console.log); else if (!audioElement) startMusic(); }
+        }
+        
+        function ensureMusicPlaying() {
+            if (!musicActive || musicMuted) return;
+            if (!audioElement || audioElement.paused) {
+                if (audioElement) audioElement.play().catch(e=>console.log);
+                else startMusic();
+            }
+        }
+        
+        // DOM elements
+        const gameArea = document.getElementById('gameArea');
+        const scrollContent = document.getElementById('gameScrollContent');
+        const defenderDiv = document.getElementById('defender');
+        const scoreSpan = document.getElementById('scoreValue');
+        const highScoreSpan = document.getElementById('highScoreVal');
+        const stageSelect = document.getElementById('stageSelect');
+        const startScreenDiv = document.getElementById('startScreen');
+        const messageOverlay = document.getElementById('messageOverlay');
+        const messageTextSpan = document.getElementById('messageText');
+        const nextHintDiv = document.getElementById('nextHint');
+        const donationBox = document.getElementById('donationBox');
+        const startBtn = document.getElementById('startGameBtn');
+        const laneOverlay = document.getElementById('laneOverlay');
+        const musicToggleBtn = document.getElementById('musicToggleBtn');
+        if (musicToggleBtn) musicToggleBtn.onclick = toggleMute;
+        
+        const donateNow = document.getElementById('donateNowBtn');
+        const closeDonate = document.getElementById('closeDonateBtn');
+        
+        // Game state
+        let defenderFixedLane = 3;     // pastor visual only (static middle)
+        let currentStage = 1;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('nolfHighScore') || '0');
+        let running = false;
+        let stageToken = 0;
+        let zombies = [];          // {id, lane, x, hp, element}
+        let homingBullets = [];    // {id, x, y, targetId, element}
+        let zombiesToSpawn = 0;
+        let zombiesAlive = 0;
+        let nextZombieId = 0;
+        let nextBulletId = 0;
+        let announcementShown = false;
+        let lastLockShot = 0;
+        
+        highScoreSpan.innerText = highScore;
+        
+        // Helper: get Y coordinate based on lane
+        function getLaneY(lane) {
+            if (!scrollContent) return 120;
+            const h = scrollContent.clientHeight;
+            if (h <= 0) return 120;
+            const laneHeight = h / LANES;
+            return laneHeight * (lane + 0.5);
+        }
+        
+        // Fixed defender position (middle lane visual)
+        function updateDefenderPos() {
+            if (!scrollContent) return;
+            const y = getLaneY(defenderFixedLane);
+            if (!isNaN(y)) defenderDiv.style.top = y + 'px';
+        }
+        
+        function buildLaneMarkers() {
+            if (!laneOverlay || !scrollContent) return;
+            laneOverlay.innerHTML = '';
+            const areaH = scrollContent.clientHeight;
+            if (areaH <= 0) return;
+            for (let i = 0; i < LANES; i++) {
+                const laneY = (areaH / LANES) * (i + 0.5);
+                const line = document.createElement('div');
+                line.className = 'lane-line';
+                line.style.top = laneY + 'px';
+                laneOverlay.appendChild(line);
+            }
+        }
+        
+        function refreshAllPositions() {
+            for(let z of zombies) if(z.element) z.element.style.top = getLaneY(z.lane) + 'px';
+            for(let b of homingBullets) if(b.element) b.element.style.top = b.y + 'px';
+            updateDefenderPos();
+            buildLaneMarkers();
+        }
+        
+        // Find closest zombie to church (smallest x = most threatening)
+        function getClosestZombie() {
+            if (zombies.length === 0) return null;
+            let closest = null;
+            let minX = Infinity;
+            for (let z of zombies) {
+                if (z.x < minX) {
+                    minX = z.x;
+                    closest = z;
+                }
+            }
+            return closest;
+        }
+        
+        // Visual lock effect at target position
+        function showLockEffect(x, y) {
+            const effect = document.createElement('div');
+            effect.className = 'lock-effect';
+            effect.style.left = x + 'px';
+            effect.style.top = y + 'px';
+            scrollContent.appendChild(effect);
+            setTimeout(() => effect.remove(), 350);
+        }
+        
+        // LOCK-ON SHOOT: tap anywhere => fires homing bible at nearest zombie
+        function lockOnShoot() {
+            if (!running) return;
+            const now = Date.now();
+            if (now - lastLockShot < LOCK_COOLDOWN_MS) return;
+            const target = getClosestZombie();
+            if (!target) return;
+            lastLockShot = now;
+            
+            // Visual lock flash on target
+            const targetX = target.x;
+            const targetY = getLaneY(target.lane);
+            showLockEffect(targetX + 40, targetY);
+            
+            // Create homing projectile
+            const startX = 98;   // near church
+            const startY = getLaneY(defenderFixedLane);
+            const id = nextBulletId++;
+            const div = document.createElement('div');
+            div.className = 'projectile';
+            div.style.left = startX + 'px';
+            div.style.top = startY + 'px';
+            const img = document.createElement('img');
+            img.src = 'https://github.com/openchurchproject/Night-Of-The-Living-Homeless/raw/main/Bible.png';
+            img.alt = 'Holy Bible';
+            div.appendChild(img);
+            scrollContent.appendChild(div);
+            
+            homingBullets.push({
+                id: id,
+                x: startX,
+                y: startY,
+                targetId: target.id,
+                element: div,
+                speed: HOMING_SPEED
+            });
+        }
+        
+        // Spawn logic same as original
+        function spawnZombie() {
+            if (!scrollContent || !running) return false;
+            const containerWidth = scrollContent.clientWidth;
+            if (containerWidth < 120) {
+                setTimeout(() => { if(running && zombiesToSpawn>0) spawnZombie(); }, 70);
+                return false;
+            }
+            const lane = Math.floor(Math.random() * LANES);
+            const id = nextZombieId++;
+            const div = document.createElement('div');
+            div.className = 'zombie';
+            let spawnX = containerWidth - ZOMBIE_WIDTH_PX - 8;
+            spawnX = Math.max(spawnX, ZOMBIE_DEATH_X + 70);
+            div.style.left = spawnX + 'px';
+            div.style.top = getLaneY(lane) + 'px';
+            const img = document.createElement('img');
+            img.src = ZOMBIE_IMG;
+            img.alt = 'Lost Soul';
+            img.draggable = false;
+            div.appendChild(img);
+            scrollContent.appendChild(div);
+            zombies.push({
+                id, lane, x: spawnX,
+                hp: ZOMBIE_MAX_HP, element: div
+            });
+            zombiesToSpawn--;
+            zombiesAlive++;
+            return true;
+        }
+        
+        function scheduleSpawner(token) {
+            if (!running) return;
+            function tick() {
+                if (token !== stageToken || !running) return;
+                if (zombiesToSpawn > 0) {
+                    spawnZombie();
+                    setTimeout(tick, SPAWN_DELAY_MS);
+                } else {
+                    checkStageComplete();
+                }
+            }
+            setTimeout(tick, SPAWN_DELAY_MS);
+        }
+        
+        function checkStageComplete() {
+            if (running && zombiesAlive === 0 && zombiesToSpawn === 0) stageComplete();
+        }
+        
+        function stageComplete() {
+            if (!running) return;
+            running = false;
+            stageToken++;
+            messageTextSpan.innerText = '🌟 STAGE CLEAR! HALLELUJAH 🌟';
+            messageOverlay.classList.remove('hidden');
+            if (currentStage < 10) {
+                const next = currentStage + 1;
+                const tok = stageToken;
+                nextHintDiv.innerText = `➡️ Stage ${next} loading... Tap to lock!`;
+                setTimeout(() => {
+                    if (tok !== stageToken) return;
+                    loadStage(next);
+                    stageSelect.value = next;
+                }, 2100);
+            } else {
+                nextHintDiv.innerText = '✨ VICTORY! YOU SAVED THE CHURCH ✨';
+                messageOverlay.classList.remove('hidden');
+            }
+        }
+        
+        function gameOver() {
+            if (!running) return;
+            running = false;
+            stageToken++;
+            for(let z of zombies) if(z.element) z.element.remove();
+            for(let b of homingBullets) if(b.element) b.element.remove();
+            zombies = [];
+            homingBullets = [];
+            messageTextSpan.innerText = '💀 THE HORDE REACHED THE CHURCH 💀';
+            nextHintDiv.innerText = 'Restarting mission...';
+            messageOverlay.classList.remove('hidden');
+            setTimeout(() => { restartGame(); }, 2300);
+        }
+        
+        function restartGame() {
+            for(let z of zombies) if(z.element) z.element.remove();
+            for(let b of homingBullets) if(b.element) b.element.remove();
+            zombies = [];
+            homingBullets = [];
+            score = 0;
+            scoreSpan.innerText = '0';
+            running = false;
+            announcementShown = false;
+            donationBox.classList.add('hidden');
+            ensureMusicPlaying();
+            loadStage(1);
+            stageSelect.value = '1';
+        }
+        
+        function loadStage(stage) {
+            const tok = ++stageToken;
+            for(let z of zombies) if(z.element) z.element.remove();
+            for(let b of homingBullets) if(b.element) b.element.remove();
+            zombies = [];
+            homingBullets = [];
+            currentStage = stage;
+            zombiesToSpawn = STAGE_COUNTS[stage-1] || 12;
+            zombiesAlive = 0;
+            running = true;
+            messageOverlay.classList.add('hidden');
+            scoreSpan.innerText = score;
+            requestAnimationFrame(() => {
+                if (tok === stageToken && scrollContent) {
+                    refreshAllPositions();
+                    scrollToCenter();
+                }
+            });
+            updateDefenderPos();
+            if (stage === 1 && !announcementShown) {
+                donationBox.classList.remove('hidden');
+                announcementShown = true;
+            } else donationBox.classList.add('hidden');
+            scheduleSpawner(tok);
+            ensureMusicPlaying();
+        }
+        
+        function scrollToCenter() {
+            if (!gameArea || !defenderDiv) return;
+            const defenderRect = defenderDiv.getBoundingClientRect();
+            const areaRect = gameArea.getBoundingClientRect();
+            if (areaRect.height > 0) {
+                const relativeTop = defenderRect.top - areaRect.top;
+                const targetScroll = gameArea.scrollTop + relativeTop - (areaRect.height / 2) + (defenderRect.height / 2);
+                if (!isNaN(targetScroll) && targetScroll >= 0) gameArea.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+            }
+        }
+        
+        // update homing bullets + zombie movement + collisions
+        function updateGame() {
+            if (!running) {
+                requestAnimationFrame(updateGame);
+                return;
+            }
+            if (!scrollContent) { requestAnimationFrame(updateGame); return; }
+            
+            const areaWidth = scrollContent.clientWidth;
+            // move zombies
+            for (let i=0; i<zombies.length; i++) {
+                const z = zombies[i];
+                z.x -= ZOMBIE_SPEED;
+                if (z.x < ZOMBIE_DEATH_X) {
+                    gameOver();
+                    requestAnimationFrame(updateGame);
+                    return;
+                }
+                z.element.style.left = z.x + 'px';
+                z.element.style.top = getLaneY(z.lane) + 'px';
+            }
+            
+            // update homing bullets
+            for (let i=0; i<homingBullets.length; i++) {
+                const bullet = homingBullets[i];
+                let targetZombie = zombies.find(z => z.id === bullet.targetId);
+                if (!targetZombie) {
+                    // reacquire nearest
+                    targetZombie = getClosestZombie();
+                    if (targetZombie) bullet.targetId = targetZombie.id;
+                    else {
+                        bullet.element.remove();
+                        homingBullets.splice(i,1);
+                        i--;
+                        continue;
+                    }
+                }
+                const targetX = targetZombie.x;
+                const targetY = getLaneY(targetZombie.lane);
+                const dx = targetX - bullet.x;
+                const dy = targetY - bullet.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 0.1) {
+                    // collision immediate
+                    targetZombie.hp--;
+                    if (targetZombie.hp <= 0) {
+                        targetZombie.element.remove();
+                        const idx = zombies.findIndex(z => z.id === targetZombie.id);
+                        if(idx !== -1) zombies.splice(idx,1);
+                        zombiesAlive--;
+                        score += 10;
+                        scoreSpan.innerText = score;
+                        if (score > highScore) {
+                            highScore = score;
+                            localStorage.setItem('nolfHighScore', highScore);
+                            highScoreSpan.innerText = highScore;
+                        }
+                        checkStageComplete();
+                        if (!running) { requestAnimationFrame(updateGame); return; }
+                    }
+                    bullet.element.remove();
+                    homingBullets.splice(i,1);
+                    i--;
+                    continue;
+                }
+                const step = Math.min(bullet.speed, dist);
+                const moveX = (dx / dist) * step;
+                const moveY = (dy / dist) * step;
+                bullet.x += moveX;
+                bullet.y += moveY;
+                bullet.element.style.left = bullet.x + 'px';
+                bullet.element.style.top = bullet.y + 'px';
+                
+                // out of bounds cleanup
+                if (bullet.x > areaWidth + 200 || bullet.x < -100 || bullet.y < -100 || bullet.y > scrollContent.clientHeight + 200) {
+                    bullet.element.remove();
+                    homingBullets.splice(i,1);
+                    i--;
+                }
+            }
+            
+            // secondary collision pass for precision (just in case)
+            for (let i=0; i<homingBullets.length; i++) {
+                const bullet = homingBullets[i];
+                const target = zombies.find(z => z.id === bullet.targetId);
+                if (target) {
+                    const targetX = target.x;
+                    const targetY = getLaneY(target.lane);
+                    if (Math.hypot(bullet.x - targetX, bullet.y - targetY) < 38) {
+                        target.hp--;
+                        if (target.hp <= 0) {
+                            target.element.remove();
+                            const idx = zombies.findIndex(z => z.id === target.id);
+                            if(idx !== -1) zombies.splice(idx,1);
+                            zombiesAlive--;
+                            score += 10;
+                            scoreSpan.innerText = score;
+                            if (score > highScore) {
+                                highScore = score;
+                                localStorage.setItem('nolfHighScore', highScore);
+                                highScoreSpan.innerText = highScore;
+                            }
+                            checkStageComplete();
+                            if (!running) { requestAnimationFrame(updateGame); return; }
+                        }
+                        bullet.element.remove();
+                        homingBullets.splice(i,1);
+                        i--;
+                    }
+                }
+            }
+            
+            requestAnimationFrame(updateGame);
+        }
+        
+        // resize observer
+        const resizeObserver = new ResizeObserver(() => {
+            if(!scrollContent) return;
+            refreshAllPositions();
+            scrollToCenter();
+        });
+        if(scrollContent) resizeObserver.observe(scrollContent);
+        window.addEventListener('resize', () => { refreshAllPositions(); scrollToCenter(); });
+        
+        // TAP LOCK EVENT (MOBILE + DESKTOP)
+        function handleTap(e) {
+            if (!running) return;
+            e.preventDefault();
+            lockOnShoot();
+        }
+        if (scrollContent) {
+            scrollContent.addEventListener('touchstart', handleTap, { passive: false });
+            scrollContent.addEventListener('mousedown', handleTap);
+        }
+        
+        // Start game
+        startBtn.onclick = () => {
+            startScreenDiv.classList.add('hidden');
+            score = 0;
+            scoreSpan.innerText = '0';
+            announcementShown = false;
+            donationBox.classList.add('hidden');
+            startMusic();
+            loadStage(1);
+            stageSelect.value = '1';
+        };
+        
+        stageSelect.onchange = (e) => {
+            if (!running && !startScreenDiv.classList.contains('hidden')) return;
+            donationBox.classList.add('hidden');
+            announcementShown = true;
+            loadStage(parseInt(e.target.value));
+        };
+        donateNow.onclick = () => window.open('https://www.theopenchurchproject.org', '_blank');
+        closeDonate.onclick = () => donationBox.classList.add('hidden');
+        
+        updateDefenderPos();
+        buildLaneMarkers();
+        requestAnimationFrame(updateGame);
+    })();
+</script>
+</body>
+</html>
